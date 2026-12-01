@@ -714,3 +714,121 @@ tests:
       - equal:
           path: spec.template.spec.initContainers[1].name
           value: init-b
+  - it: containerOverrides deep-merges into the matching container in containers
+    set:
+      containers:
+        - name: app
+          image: img
+          cpu: 2
+          memory: 1024
+          args: ["-a", "-b"]
+          probes:
+            enabled: true
+            readiness:
+              path: /ready
+        - name: sidecar
+          image: sidecar-img
+          cpu: 0.25
+          cpuLimit: 0.5
+          memory: 256
+          probes:
+            enabled: false
+      containerOverrides:
+        app:
+          cpu: 0.2
+          cpuLimit: 2
+          args: ["-c"]
+          probes:
+            enabled: false
+        sidecar:
+          cpuLimit: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: "0.2"
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: "2"
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 1024Mi
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: img
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["-c"]
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - equal:
+          path: spec.template.spec.containers[1].resources.requests.cpu
+          value: "0.25"
+      - notExists:
+          path: spec.template.spec.containers[1].resources.limits.cpu
+      - equal:
+          path: spec.template.spec.containers[1].resources.limits.memory
+          value: 256Mi
+  - it: containerOverrides deep-merges nested objects
+    set:
+      containers:
+        - name: app
+          image: img
+          probes:
+            readiness:
+              path: /ready
+              port: 8081
+            liveness:
+              path: /live
+            startup:
+              path: /live
+      containerOverrides:
+        app:
+          probes:
+            readiness:
+              port: 9090
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /ready
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.port
+          value: 9090
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /live
+  - it: containerOverrides applies to the single container using .app as name
+    set:
+      containerOverrides:
+        rudder-test:
+          cpu: 0.5
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: "0.5"
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 768Mi
+  - it: containerOverrides fails for unknown container names
+    set:
+      containerOverrides:
+        typo:
+          cpu: 0.5
+    asserts:
+      - failedTemplate:
+          errorMessage: "containerOverrides.typo does not match any container. Valid container names: rudder-test"
+  - it: containerOverrides applies pod-level fields of the single container
+    set:
+      containerOverrides:
+        rudder-test:
+          uid: 2000
+          prometheus:
+            enabled: false
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 2000
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 2000
+      - notExists:
+          path: spec.template.metadata.annotations["prometheus.io/scrape"]

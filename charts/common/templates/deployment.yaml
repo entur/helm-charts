@@ -5,7 +5,10 @@
 {{- $team := .Values.team | required ".Values.common.team is required." -}}
 
 {{- $releaseName := include "name" . -}}
-{{- $containers := .Values.containers | default (list .Values.container) -}}
+{{- $containersCtx := dict "Values" .Values -}}
+{{- include "containers" $containersCtx -}}
+{{- $containers := $containersCtx.containers -}}
+{{- $container := $containersCtx.container -}}
 {{- $configmap := .Values.configmap -}}
 {{- $postgres := .Values.postgres -}}
 {{- $secrets := .Values.secrets -}}
@@ -14,8 +17,8 @@
 {{- $labels := .Values.deployment.labels }}
 {{- $volumes := .Values.deployment.volumes }}
 {{- $enabled := .Values.deployment.enabled }}
-{{- $prometheus := .Values.deployment.prometheus | default .Values.container.prometheus }}
-{{- $prometheusPath := (.Values.deployment.prometheus).path | default .Values.container.prometheus.path | default "/actuator/prometheus" }}
+{{- $prometheus := .Values.deployment.prometheus | default $container.prometheus }}
+{{- $prometheusPath := (.Values.deployment.prometheus).path | default $container.prometheus.path | default "/actuator/prometheus" }}
 {{- $forceReplicas := .Values.deployment.forceReplicas }}
 {{- $terminationGracePeriodSeconds := .Values.deployment.terminationGracePeriodSeconds }}
 {{- $maxSurge := .Values.deployment.maxSurge | default "25%" }}
@@ -129,10 +132,10 @@ spec:
       {{- end }}
       restartPolicy: Always
       securityContext:
-        runAsGroup: {{ .Values.container.uid }}
+        runAsGroup: {{ $container.uid }}
         runAsNonRoot: true
-        runAsUser: {{ .Values.container.uid }}
-        fsGroup: {{ .Values.container.uid }}
+        runAsUser: {{ $container.uid }}
+        fsGroup: {{ $container.uid }}
         seccompProfile:
           type: RuntimeDefault
 {{- end }}

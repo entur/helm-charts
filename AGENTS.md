@@ -98,6 +98,7 @@ Uses [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 - Environment values: `sbx`, `dev`, `tst`, `prd`
 - Single container: use `container:` key
 - Multiple containers: use `containers:` list
+- Per-environment container tweaks: use `containerOverrides.<container-name>` (deep-merged) instead of repeating `container`/`containers`
 - Environment-specific overrides go in `env/values-kub-ent-{dev,tst,prd}.yaml`
 - Postgres/Cloud SQL: `postgres.enabled: true` defaults to `secretKeyPrefix: PG`. For multiple instances use `postgres.instances: [{secretKeyPrefix: PG}, {secretKeyPrefix: ANALYTICS_PG}]`. The `secretKeyPrefix` is the contract with the `entur/terraform-google-sql-db` Terraform module — it derives Secret Manager keys `{prefix}INSTANCES`, `{prefix}USER`, `{prefix}PASSWORD`
 - gRPC: set `grpc: true` — native K8s gRPC probes are used automatically with `service.internalPort`

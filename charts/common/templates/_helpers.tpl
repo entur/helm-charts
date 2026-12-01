@@ -229,3 +229,53 @@ livenessProbe:
 {{- define "hpa.minReplicas" -}}
   {{- .replicas | default 2 -}}
 {{- end -}}
+
+{{- /*
+Resolves the containers to render and applies .Values.containerOverrides on top of them.
+Helm templates can only return strings, so the results are stored in the passed context:
+  {{- $ctx := dict "Values" .Values -}}
+  {{- include "containers" $ctx -}}
+  {{- $containers := $ctx.containers -}}
+  {{- $container := $ctx.container -}}
+$ctx.container replaces .Values.container for pod-level fields (uid, prometheus): it is the overridden
+container when using the single `container`, and .Values.container as before when using `containers`.
+*/}}
+{{- define "containers" -}}
+  {{- $app := .Values.app -}}
+  {{- $overrides := .Values.containerOverrides | default dict -}}
+  {{- $containers := list -}}
+  {{- $names := list -}}
+  {{- range (.Values.containers | default (list .Values.container)) -}}
+    {{- $name := .name | default $app -}}
+    {{- $names = append $names $name -}}
+    {{- $container := deepCopy . -}}
+    {{- $override := get $overrides $name -}}
+    {{- if $override -}}
+      {{- include "deepMerge" (dict "dst" $container "src" $override) -}}
+    {{- end -}}
+    {{- $containers = append $containers $container -}}
+  {{- end -}}
+  {{- range $name, $_ := $overrides -}}
+    {{- if not (has $name $names) -}}
+      {{- fail (printf "containerOverrides.%s does not match any container. Valid container names: %s" $name (join ", " $names)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $_ := set . "containers" $containers -}}
+  {{- $_ := set . "container" (ternary (first $containers) .Values.container (empty .Values.containers)) -}}
+{{- end -}}
+
+{{- /*
+Recursively merges .src into .dst (mutating .dst). Unlike sprig's mergeOverwrite, values such as
+false, 0 and null in .src also override .dst. Lists are replaced, not merged.
+*/}}
+{{- define "deepMerge" -}}
+  {{- $dst := .dst -}}
+  {{- range $key, $value := .src -}}
+    {{- $current := get $dst $key -}}
+    {{- if and (kindIs "map" $value) (kindIs "map" $current) -}}
+      {{- include "deepMerge" (dict "dst" $current "src" $value) -}}
+    {{- else -}}
+      {{- $_ := set $dst $key $value -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
