@@ -5,3 +5,8 @@ common:
   configmap:
     data:
       LOG_LEVEL: warn
+  # Override fields of a single entry in `containers` without repeating the whole list
+  containerOverrides:
+    other:
+      cpu: 0.2
+      cpuLimit: null

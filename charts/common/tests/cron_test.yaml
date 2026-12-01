@@ -283,3 +283,25 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[1].envFrom[0].secretRef.name
           value: my-cron-creds
+  - it: containerOverrides deep-merges into the matching container
+    set:
+      containerOverrides:
+        rudder-test:
+          cpu: 0.2
+          cpuLimit: 1
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].resources.requests.cpu
+          value: "0.2"
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].resources.limits.cpu
+          value: "1"
+  - it: containerOverrides applies pod-level fields of the single container
+    set:
+      containerOverrides:
+        rudder-test:
+          uid: 2000
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser
+          value: 2000

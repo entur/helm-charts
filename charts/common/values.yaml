@@ -181,6 +181,13 @@ service:
 # -- Takes a list of `container` entries, you must add a `name` field for each entry
 containers: []
 
+# -- Per-container overrides keyed by container name (`container.name`, defaulting to `.app`).
+# Each entry is deep-merged on top of the matching entry in `containers` (or `container`), so environment-specific
+# values files only need to set the fields that differ, e.g. `containerOverrides: {my-app: {cpu: 0.2, cpuLimit: 2}}`.
+# Nested objects are merged, lists are replaced. Keys that don't match any container fail the render.
+# @default -- {}
+containerOverrides: {}
+
 container:
   # -- Name of container
   # @default -- .app
